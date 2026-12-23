@@ -81,6 +81,10 @@ const visibles = l => (l || []).filter(x => !x.masque);
 function nouveautes() { return [...D.historique.map(x => ({ ...x, type: "h" })), ...D.commentaires.map(x => ({ ...x, type: "c" })), ...D.commentaires.filter(x => x.reponse && D.derniereVisite && x.reponse.le > D.derniereVisite && x.reponse.par !== D.moi.id).map(x => ({ ...x, type: "r", le: x.reponse.le, moi: false, id: x.id + "r" }))].filter(neuf).sort((a, b) => a.le < b.le ? 1 : -1); }
 const phrase = x => x.masque ? `Remarque réservée de ${x.nom}` : x.type === "r" ? `Remarque prise en compte : ${x.texte}` : x.type === "c" ? `${x.nom} : ${x.texte}` : x.texte;
 function lien(x, vers) { return h("li", null, h("button", { class: "ligne", onclick: () => ouvrir(x.etude, vers) }, h("span", null, h("span", { class: "doux petit" }, titre(x.etude)), h("br"), x.quoi || phrase(x)), ic("droite"))); }
+function abrege(cle, l) { // trois lignes, le reste au toucher : les études restent visibles
+  const tout = ouverts["tout-" + cle] || l.length <= 4;
+  return [h("ul", { class: "liste" }, tout ? l : l.slice(0, 3)), tout ? null : h("button", { class: "retour", onclick: () => { ouverts["tout-" + cle] = true; dessiner(); } }, `Voir les ${l.length - 3} autres`)];
+}
 function pAccueil() {
   const n = nouveautes(), p = filtre || D.moi.id, es = D.etudes.filter(e => !filtre || e.participants.includes(filtre));
   const act = es.flatMap(e => visibles(e.actions).filter(a => a.qui === p).map(a => ({ etude: e.id, quoi: a.quoi, date: a.date })));
@@ -89,9 +93,9 @@ function pAccueil() {
   const contenu = () => {
     if (cherche.trim().length > 1) return resultats();
     return [
-      h("div", { class: "deux" },
-        pli("neuf", "temps", D.derniereVisite ? "Nouveau depuis votre visite" : "Première visite", D.derniereVisite ? `${jour(D.derniereVisite)} · ${n.length || "rien"}` : "", n.length ? h("ul", { class: "liste" }, n.slice(0, 8).map(x => lien(x, x.type === "h" ? "-hist" : "-rem"))) : h("p", { class: "doux" }, D.derniereVisite ? "Rien n'a changé." : "Les prochains changements s'afficheront ici."), n.length > 0),
-        pli("attend", "ok", filtre ? `Ce qui attend ${nomDe(filtre)}` : "Ce qui vous attend", String(act.length || "rien"), act.length ? h("ul", { class: "liste" }, act.map(a => lien({ ...a, quoi: a.quoi + (a.date ? ` (avant le ${a.date})` : "") }))) : h("p", { class: "doux" }, "Rien pour le moment."), true)),
+      h("div", { class: D.derniereVisite ? "deux" : "" },
+        D.derniereVisite ? pli("neuf", "temps", "Nouveau depuis votre visite", `${jour(D.derniereVisite)} · ${n.length || "rien"}`, n.length ? abrege("neuf", n.map(x => lien(x, x.type === "h" ? "-hist" : "-rem"))) : h("p", { class: "doux" }, "Rien n'a changé."), n.length > 0) : null,
+        pli("attend", "ok", filtre ? `Ce qui attend ${nomDe(filtre)}` : "Ce qui vous attend", String(act.length || "rien"), act.length ? abrege("attend", act.map(a => lien({ ...a, quoi: a.quoi + (a.date ? ` (avant le ${a.date})` : "") }))) : h("p", { class: "doux" }, "Rien pour le moment."), true)),
       ...D.espaces.map(s => { const l = es.filter(e => e.espace === s.id); return l.length ? [D.espaces.length > 1 ? h("h2", null, s.nom) : h("h2", null, "Les études"), h("div", { class: "grille" }, l.map(e => carte(e, n)))] : []; }).flat()];
   };
   zone.append(...contenu());
