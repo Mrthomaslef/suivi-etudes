@@ -97,7 +97,7 @@ function pAccueil() {
   zone.append(...contenu());
   return [h("h1", null, "Suivi des études"), h("div", { class: "form deux" }, champ, D.moi.admin ? h("select", { "aria-label": "Filtrer par personne", onchange: e => { filtre = e.target.value; dessiner(); } }, h("option", { value: "" }, "Toutes les personnes"), D.personnes.filter(x => x.id !== D.moi.id).map(x => h("option", { value: x.id, selected: filtre === x.id }, "Avec " + x.court))) : null), zone];
 }
-function jauge(e) { const l = visibles(e.etapes), f = l.filter(x => x.etat === "fait").length; return [h("div", { class: "jauge", role: "img", "aria-label": `${f} étapes faites sur ${l.length}` }, l.map(x => h("i", { class: x.etat }))), h("p", { class: "doux petit" }, `${f} étapes faites sur ${l.length}`)]; }
+function jauge(e) { const l = visibles(e.etapes), f = l.filter(x => x.etat === "fait").length; return [h("div", { class: "jauge", role: "img", "aria-label": `${f} étapes faites sur ${l.length}` }, l.map(x => h("i", { class: x.etat }))), h("p", { class: "doux petit" }, `${f} ${f > 1 ? "étapes faites" : "étape faite"} sur ${l.length}`)]; }
 const pastille = e => h("span", { class: "pastille" + (e.statut === "encours" ? "" : " al") }, e.statutTexte);
 const quand = p => p.date === "à fixer" ? "date à fixer" : p.date;
 function bloc(e) { return visibles(e.bloque).map(b => h("div", { class: "bloque" }, ic("alerte"), h("span", null, b.quoi))); }
@@ -105,7 +105,7 @@ function carte(e, n) {
   const m = n.filter(x => x.etude === e.id).length, q = {}; visibles(e.actions).forEach(a => q[a.qui] = (q[a.qui] || 0) + 1);
   return h("button", { class: "carte etude", onclick: () => ouvrir(e.id) }, h("div", { class: "tete" }, pastille(e), m ? h("span", { class: "neuf" }, `${m} ${m > 1 ? "nouveautés" : "nouveauté"}`) : h("span", { class: "doux petit" }, "au " + jour(e.maj + "T12:00:00Z"))),
     h("h3", null, e.titre), jauge(e),
-    h("dl", null, h("div", null, h("dt", null, "Dernière avancée"), h("dd", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), h("div", null, h("dt", null, "Prochaine étape"), h("dd", null, `${e.prochaine.quoi} (${quand(e.prochaine)})`)),
+    h("dl", null, h("div", { class: "ordi" }, h("dt", null, "Dernière avancée"), h("dd", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), h("div", null, h("dt", null, "Prochaine étape"), h("dd", null, `${e.prochaine.quoi} (${quand(e.prochaine)})`)),
       Object.keys(q).length ? h("div", null, h("dt", null, "Actions attendues"), h("dd", null, Object.entries(q).map(([k, v]) => `${nomDe(k)} : ${v}`).join(", "))) : null), bloc(e));
 }
 function resultats() {
