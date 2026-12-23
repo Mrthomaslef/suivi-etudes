@@ -36,7 +36,7 @@ const nomDe = id => (D.personnes.find(p => p.id === id) || { court: "Suivi autom
 const chose = id => D.etudes.find(e => e.id === id) || D.projets.find(p => p.id === id);
 const titre = id => { const x = chose(id); return !x ? "" : x.lettre ? "Projet " + x.lettre : x.titre; };
 const neuf = x => D.derniereVisite && x.le > D.derniereVisite && !x.moi;
-const ERR = { session: "Votre session a expiré. Entrez votre code.", code: "Code inconnu. Vérifiez-le et réessayez.", attendre: "Trop d'essais. Réessayez dans 10 minutes.", vide: "Écrivez un texte d'abord.", long: "Texte trop long : 2 000 caractères au plus.", deja: "Cette remarque est déjà prise en compte.", introuvable: "Élément introuvable. Actualisez la page.", reseau: "Pas de connexion. Votre texte est gardé, réessayez." };
+const ERR = { session: "Votre session a expiré. Entrez le code.", code: "Code inconnu. Vérifiez-le et réessayez.", attendre: "Trop d'essais. Réessayez dans 10 minutes.", vide: "Écrivez un texte d'abord.", long: "Texte trop long : 2 000 caractères au plus.", deja: "Cette remarque est déjà prise en compte.", introuvable: "Élément introuvable. Actualisez la page.", reseau: "Pas de connexion. Votre texte est gardé, réessayez." };
 function annoncer(t) { const z = $("#annonce"), d = h("div", null, t); z.replaceChildren(d); setTimeout(() => d.remove(), 4500); }
 
 async function api(op, corps) {
@@ -53,10 +53,16 @@ function attente() { $("#app").replaceChildren(h("main", null, h("div", { class:
 
 /* ---------- entrée ---------- */
 function entree(msg) {
-  const code = h("input", { id: "code", autocomplete: "current-password", autocapitalize: "characters", autocorrect: "off", spellcheck: "false", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX", "aria-describedby": "ce" }), er = h("p", { class: "err petit", id: "ce", role: "alert" }, msg || ""), b = h("button", { class: "b" }, "Entrer");
+  const code = h("input", { id: "code", autocomplete: "current-password", autocapitalize: "characters", autocorrect: "off", spellcheck: "false", "aria-describedby": "ce" }), er = h("p", { class: "err petit", id: "ce", role: "alert" }, msg || ""), b = h("button", { class: "b" }, "Entrer");
   $("#app").replaceChildren(h("div", { class: "entree" }, h("form", { onsubmit: async ev => { ev.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = "Vérification…"; er.textContent = "";
-    try { const r = await api("connexion", { code: code.value }); jeton = r.jeton; mem.set("suivi_jeton", jeton); attente(); charger(); } catch (e) { er.textContent = ERR[e.message] || ERR.reseau; b.disabled = false; b.textContent = "Entrer"; } } },
-    h("img", { src: "icon.svg", alt: "" }), h("h1", null, "Suivi"), h("label", null, "Votre code personnel", code), er, b)));
+    try { const r = await api("connexion", { code: code.value }); if (r.choisir) { quiEtesVous(r.choisir, code.value); return; } jeton = r.jeton; mem.set("suivi_jeton", jeton); attente(); charger(); } catch (e) { er.textContent = ERR[e.message] || ERR.reseau; b.disabled = false; b.textContent = "Entrer"; } } },
+    h("img", { src: "icon.svg", alt: "" }), h("h1", null, "Suivi"), h("label", null, "Le même code que pour les relectures", code), er, b)));
+}
+
+function quiEtesVous(l, code) {
+  const er = h("p", { class: "err petit", role: "alert" });
+  $("#app").replaceChildren(h("div", { class: "entree" }, h("div", { class: "form", id: "qui" }, h("h1", null, "Qui êtes-vous ?"), l.map(x => h("button", { class: "b", onclick: async e => { const bs = document.querySelectorAll("#qui button"); bs.forEach(b => b.disabled = true);
+    try { const r = await api("connexion", { code, qui: x.id }); jeton = r.jeton; mem.set("suivi_jeton", jeton); attente(); charger(); } catch (e) { er.textContent = ERR[e.message] || ERR.reseau; bs.forEach(b => b.disabled = false); } } }, x.nom)), er)));
 }
 
 /* ---------- navigation ---------- */
@@ -178,7 +184,7 @@ function pAvis() {
     h("form", { class: "form", onsubmit: async ev => { ev.preventDefault(); const bt = ev.target.querySelector(".b"); if (bt.disabled) return; bt.disabled = true; if (!await agir(async () => { await api("avis", b); delete brouillons.avis; }, "Merci, avis envoyé.")) bt.disabled = false; } }, h("label", null, "Votre avis", h("textarea", { maxlength: 2000, value: b.texte, oninput: ev => b.texte = ev.target.value })), h("button", { class: "b" }, "Envoyer")),
     D.avis.length ? [h("h2", null, D.moi.admin ? "Avis reçus" : "Vos avis"), h("div", { class: "carte" }, h("ul", { class: "liste" }, D.avis.map(a => h("li", { class: "com" }, h("div", { class: "petit doux" }, `${a.nom}, ${jour(a.le)}`), h("p", null, a.texte)))))] : null,
     h("h2", null, "Réglages"), h("div", { class: "carte form" }, h("label", null, "Apparence", h("select", { onchange: e => { mem.set("suivi_theme", e.target.value || null); theme(e.target.value); } }, [["", "Comme l'appareil"], ["clair", "Clair"], ["sombre", "Sombre"]].map(([v, t]) => h("option", { value: v, selected: (mem.get("suivi_theme") || "") === v }, t)))),
-      h("p", { class: "petit doux" }, `Connecté : ${D.moi.nom}`), h("button", { class: "b2", onclick: async () => { try { await api("sortir"); } catch { } jeton = null; D = null; brouillons = {}; mem.set("suivi_jeton", null); entree(); } }, "Se déconnecter")));
+      h("p", { class: "petit doux" }, `Connecté : ${D.moi.nom}`), D.moi.reduit ? h("p", { class: "petit" }, "Vous êtes dans l'espace commun. Vos éléments réservés s'ouvrent avec votre code personnel : déconnectez-vous, puis entrez-le.") : null, h("button", { class: "b2", onclick: async () => { try { await api("sortir"); } catch { } jeton = null; D = null; brouillons = {}; mem.set("suivi_jeton", null); entree(); } }, "Se déconnecter")));
 }
 
 /* ---------- actualisation ---------- */
