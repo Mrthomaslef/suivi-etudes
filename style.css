@@ -82,3 +82,4 @@ input[type=date],input[type=search]{min-height:48px;-webkit-appearance:none;appe
 .genre{display:inline-block;font-weight:600;border-radius:6px;padding:1px 8px;margin-right:4px;background:var(--trait);color:var(--encre)}
 .genre.direction{background:var(--alerte-fond);color:var(--alerte)}.genre.idee{background:var(--fort-fond);color:var(--fort)}.genre.remarque{background:none;border:1px solid var(--trait)}
 .trois{display:grid;gap:10px}@media (min-width:760px){.trois{grid-template-columns:1fr 1fr 1fr}}
+.dif{list-style:none;padding:6px 0 6px 10px;margin:6px 0;border-left:3px solid var(--fort);font-size:.875rem;display:grid;gap:2px}
