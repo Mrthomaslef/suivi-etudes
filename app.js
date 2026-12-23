@@ -53,10 +53,10 @@ function attente() { $("#app").replaceChildren(h("main", null, h("div", { class:
 
 /* ---------- entrée ---------- */
 function entree(msg) {
-  const code = h("input", { id: "code", autocomplete: "current-password", autocapitalize: "characters", autocorrect: "off", spellcheck: "false", "aria-describedby": "ce" }), er = h("p", { class: "err petit", id: "ce", role: "alert" }, msg || ""), b = h("button", { class: "b" }, "Entrer");
+  const code = h("input", { id: "code", autocomplete: "current-password", autocapitalize: "none", autocorrect: "off", spellcheck: "false", "aria-describedby": "ce" }), er = h("p", { class: "err petit", id: "ce", role: "alert" }, msg || ""), b = h("button", { class: "b" }, "Entrer");
   $("#app").replaceChildren(h("div", { class: "entree" }, h("form", { onsubmit: async ev => { ev.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = "Vérification…"; er.textContent = "";
     try { const r = await api("connexion", { code: code.value }); if (r.choisir) { quiEtesVous(r.choisir, code.value); return; } jeton = r.jeton; mem.set("suivi_jeton", jeton); attente(); charger(); } catch (e) { er.textContent = ERR[e.message] || ERR.reseau; b.disabled = false; b.textContent = "Entrer"; } } },
-    h("img", { src: "icon.svg", alt: "" }), h("h1", null, "Suivi"), h("label", null, "Le même code que pour les relectures", code), er, b)));
+    h("img", { src: "icon.svg", alt: "" }), h("h1", null, "Suivi"), h("label", null, "Code", code), er, b)));
 }
 
 function quiEtesVous(l, code) {
