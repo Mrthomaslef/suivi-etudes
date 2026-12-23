@@ -107,7 +107,11 @@ function pAccueil() {
   zone.append(...contenu());
   return [h("h1", null, "Suivi des études"), h("div", { class: "form deux" }, champ, D.moi.admin ? h("select", { "aria-label": "Filtrer par personne", onchange: e => { filtre = e.target.value; dessiner(); } }, h("option", { value: "" }, "Toutes les personnes"), D.personnes.filter(x => x.id !== D.moi.id).map(x => h("option", { value: x.id, selected: filtre === x.id }, "Avec " + x.court))) : null), zone];
 }
-function jauge(e) { const l = visibles(e.etapes), f = l.filter(x => x.etat === "fait").length; return [h("div", { class: "jauge", role: "img", "aria-label": `${f} étapes faites sur ${l.length}` }, l.map(x => h("i", { class: x.etat }))), h("p", { class: "doux petit" }, `${f} ${f > 1 ? "étapes faites" : "étape faite"} sur ${l.length}`)]; }
+function jauge(e) { // barre continue : fait, puis en cours (plus clair), puis à venir
+  const l = visibles(e.etapes), f = l.filter(x => x.etat === "fait").length, c = l.filter(x => x.etat === "encours").length, t = `${f} ${f > 1 ? "étapes faites" : "étape faite"} sur ${l.length}${c ? `, ${c} en cours` : ""}`;
+  const part = (n, k) => { if (!n) return null; const s = h("span", { class: k }); s.style.width = 100 * n / l.length + "%"; return s; };
+  return [h("div", { class: "jauge", "aria-hidden": "true" }, part(f, "fait"), part(c, "encours")), h("p", { class: "doux petit" }, t)];
+}
 const pastille = e => h("span", { class: "pastille" + (e.statut === "encours" ? "" : " al") }, e.statutTexte);
 const quand = p => p.date === "à fixer" ? "date à fixer" : p.date;
 function bloc(e) { return visibles(e.bloque).map(b => h("div", { class: "bloque" }, ic("alerte"), h("span", null, b.quoi))); }

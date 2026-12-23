@@ -28,9 +28,8 @@ dt{font-size:.8rem;color:var(--doux)}dd{margin:0}
 .pastille.al{background:var(--alerte-fond);color:var(--alerte)}
 .pastille.ne{background:none;border:1px solid var(--trait);color:var(--doux);font-weight:500}
 .neuf{color:var(--neuf);font-weight:600;font-size:.8rem}
-.jauge{display:flex;gap:3px;margin:12px 0 4px}
-.jauge i{flex:1;height:7px;border-radius:3px;background:var(--trait)}
-.jauge i.fait{background:var(--fort)}.jauge i.encours{background:linear-gradient(90deg,var(--fort) 50%,var(--trait) 50%)}
+.jauge{display:flex;height:8px;margin:12px 0 4px;border-radius:4px;overflow:hidden;background:var(--trait)}
+.jauge span{display:block;height:100%;flex:none}.jauge .fait{background:var(--fort)}.jauge .encours{background:var(--fort);opacity:.4}
 .bloque{display:flex;gap:8px;background:var(--alerte-fond);color:var(--alerte);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:.92rem}
 .liste{list-style:none;padding:0;display:grid}
 .liste>li{border-top:1px solid var(--trait);padding:10px 0}.liste>li:first-child{border-top:0}
