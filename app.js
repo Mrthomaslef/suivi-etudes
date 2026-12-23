@@ -24,7 +24,7 @@ function ic(n) { const s = document.createElementNS("http://www.w3.org/2000/svg"
   for (const d of TRACES[n]) { const p = document.createElementNS(s.namespaceURI, "path"); p.setAttribute("d", d); s.append(p); } return s; }
 
 /* ---------- état ---------- */
-let jeton = null, D = null, vue = { page: "accueil" }, filtre = "", cherche = "", brouillons = {}, ouverts = {}, occupe = false, histo = { etude: "", jour: "" };
+let jeton = null, D = null, vue = { page: "accueil" }, filtre = "", cherche = "", brouillons = {}, ouverts = {}, occupe = false, histo = { etude: "", jour: "", type: "" };
 const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
 jeton = mem.get("suivi_jeton");
 const theme = t => { t ? document.documentElement.dataset.theme = t : delete document.documentElement.dataset.theme; }; theme(mem.get("suivi_theme"));
@@ -34,7 +34,7 @@ const cleJour = iso => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Eu
 const heure = iso => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 const nomDe = id => (D.personnes.find(p => p.id === id) || { court: "Suivi automatique" }).court;
 const chose = id => D.etudes.find(e => e.id === id) || D.projets.find(p => p.id === id);
-const titre = id => { const x = chose(id); return !x ? "" : x.lettre ? "Projet " + x.lettre : x.titre; };
+const titre = id => { const x = chose(id); return !x ? "" : x.question ? "Idée : " + x.titre : x.titre; };
 const neuf = x => D.derniereVisite && x.le > D.derniereVisite && !x.moi;
 const ERR = { session: "Votre session a expiré. Entrez le code.", code: "Code inconnu. Vérifiez-le et réessayez.", attendre: "Trop d'essais. Réessayez dans 10 minutes.", vide: "Écrivez un texte d'abord.", long: "Texte trop long : 2 000 caractères au plus.", deja: "Cette remarque est déjà prise en compte.", introuvable: "Élément introuvable. Actualisez la page.", reseau: "Pas de connexion. Votre texte est gardé, réessayez." };
 function annoncer(t) { const z = $("#annonce"), d = h("div", null, t); z.replaceChildren(d); setTimeout(() => d.remove(), 4500); }
@@ -69,7 +69,7 @@ function quiEtesVous(l, code) {
 function aller(v, remplace) { vue = v; const u = "#" + [v.page, v.id].filter(Boolean).join("/"); remplace ? history.replaceState(null, "", u) : history.pushState(null, "", u); dessiner(); scrollTo(0, 0); if (v.vers) { const c = document.getElementById(v.vers); if (c) { c.open = true; c.scrollIntoView(); } } }
 function lireAdresse() { const [p, id] = location.hash.slice(1).split("/"); vue = ["accueil", "etude", "projets", "historique", "avis"].includes(p) ? { page: p, id } : { page: "accueil" }; }
 addEventListener("popstate", () => { lireAdresse(); if (D) dessiner(); });
-const ouvrir = (id, vers) => { const x = chose(id); if (!x) return; x.lettre ? (ouverts["p-" + id] = true, aller({ page: "projets", vers: "p-" + id })) : (vers && (ouverts[id + vers] = true), aller({ page: "etude", id, vers: vers ? id + vers : null })); };
+const ouvrir = (id, vers) => { const x = chose(id); if (!x) return; x.question ? (ouverts["p-" + id] = true, aller({ page: "projets", vers: "p-" + id })) : (vers && (ouverts[id + vers] = true), aller({ page: "etude", id, vers: vers ? id + vers : null })); };
 function pli(cle, icone, nom, droite, corps, ouvert) {
   const d = h("details", { id: cle, open: ouverts[cle] ?? !!ouvert }, h("summary", null, icone && ic(icone), h("span", null, nom), h("span", { class: "n" }, droite || ""), ic("bas")), h("div", { class: "corps" }, corps));
   d.addEventListener("toggle", () => { ouverts[cle] = d.open; }); return d;
@@ -78,7 +78,7 @@ function dessiner() {
   if (!D) return; const y = scrollY;
   const page = { accueil: pAccueil, etude: pEtude, projets: pProjets, historique: pHistorique, avis: pAvis }[vue.page]();
   const o = (p, i, n) => h("button", { onclick: () => aller({ page: p }), "aria-current": vue.page === p || (p === "accueil" && vue.page === "etude") ? "page" : null }, ic(i), h("span", null, n));
-  $("#app").replaceChildren(h("main", null, page), h("nav", { "aria-label": "Menu" }, o("accueil", "accueil", "Accueil"), D.projets.length ? o("projets", "projets", "Idées") : null, o("historique", "temps", "Historique"), o("avis", "avis", "Votre avis")));
+  $("#app").replaceChildren(h("main", null, page), h("nav", { "aria-label": "Menu" }, o("accueil", "accueil", "Accueil"), D.projets.length ? o("projets", "projets", "Idées") : null, o("historique", "temps", "Journal"), o("avis", "avis", "Votre avis")));
   document.title = vue.page === "etude" && chose(vue.id) ? chose(vue.id).titre : "Suivi des études"; scrollTo(0, y);
 }
 
@@ -87,13 +87,17 @@ const visibles = l => (l || []).filter(x => !x.masque);
 function nouveautes() { return [...D.historique.map(x => ({ ...x, type: "h" })), ...D.commentaires.map(x => ({ ...x, type: "c" })), ...D.commentaires.filter(x => x.reponse && D.derniereVisite && x.reponse.le > D.derniereVisite && x.reponse.par !== D.moi.id).map(x => ({ ...x, type: "r", le: x.reponse.le, moi: false, id: x.id + "r" }))].filter(neuf).sort((a, b) => a.le < b.le ? 1 : -1); }
 const phrase = x => x.masque ? `Remarque réservée de ${x.nom}` : x.type === "r" ? `Remarque prise en compte : ${x.texte}` : x.type === "c" ? `${x.nom} : ${x.texte}` : x.texte;
 function lien(x, vers) { return h("li", null, h("button", { class: "ligne", onclick: () => ouvrir(x.etude, vers) }, h("span", null, h("span", { class: "doux petit" }, titre(x.etude)), h("br"), x.quoi || phrase(x)), ic("droite"))); }
+function attendus(e) { // actions, plus une ligne qui compte les décisions à prendre
+  const n = {}; visibles(e.decisions).forEach(d => n[d.qui] = (n[d.qui] || 0) + 1);
+  return [...Object.entries(n).map(([qui, k]) => ({ etude: e.id, qui, quoi: k > 1 ? `${k} décisions à prendre` : "1 décision à prendre", date: e.echeance, vers: "-dec" })), ...visibles(e.actions).map(a => ({ ...a, etude: e.id }))];
+}
 function abrege(cle, l) { // trois lignes, le reste au toucher : les études restent visibles
   const tout = ouverts["tout-" + cle] || l.length <= 4;
   return [h("ul", { class: "liste" }, tout ? l : l.slice(0, 3)), tout ? null : h("button", { class: "retour", onclick: () => { ouverts["tout-" + cle] = true; dessiner(); } }, `Voir les ${l.length - 3} autres`)];
 }
 function pAccueil() {
   const n = nouveautes(), p = filtre || D.moi.id, es = D.etudes.filter(e => !filtre || e.participants.includes(filtre));
-  const act = es.flatMap(e => visibles(e.actions).filter(a => a.qui === p).map(a => ({ etude: e.id, quoi: a.quoi, date: a.date })));
+  const act = es.flatMap(e => attendus(e).filter(a => a.qui === p));
   const champ = h("input", { type: "search", value: cherche, placeholder: "Chercher une étude, une remarque…", "aria-label": "Chercher", oninput: e => { cherche = e.target.value; zone.replaceChildren(...contenu()); } });
   const zone = h("div");
   const contenu = () => {
@@ -101,7 +105,7 @@ function pAccueil() {
     return [
       h("div", { class: D.derniereVisite ? "deux" : "" },
         D.derniereVisite ? pli("neuf", "temps", "Nouveau depuis votre visite", `${jour(D.derniereVisite)} · ${n.length || "rien"}`, n.length ? abrege("neuf", n.map(x => lien(x, x.type === "h" ? "-hist" : "-rem"))) : h("p", { class: "doux" }, "Rien n'a changé."), n.length > 0) : null,
-        pli("attend", "ok", filtre ? `Ce qui attend ${nomDe(filtre)}` : "Ce qui vous attend", String(act.length || "rien"), act.length ? abrege("attend", act.map(a => lien({ ...a, quoi: a.quoi + (a.date ? ` (avant le ${a.date})` : "") }))) : h("p", { class: "doux" }, "Rien pour le moment."), true)),
+        pli("attend", "ok", filtre ? `Ce qui attend ${nomDe(filtre)}` : "Ce qui vous attend", String(act.length || "rien"), act.length ? abrege("attend", act.map(a => lien({ ...a, quoi: a.quoi + (a.date ? ` (avant le ${a.date})` : "") }, a.vers))) : h("p", { class: "doux" }, "Rien pour le moment."), true)),
       ...D.espaces.map(s => { const l = es.filter(e => e.espace === s.id); return l.length ? [D.espaces.length > 1 ? h("h2", null, s.nom) : h("h2", null, "Les études"), h("div", { class: "grille" }, l.map(e => carte(e, n)))] : []; }).flat()];
   };
   zone.append(...contenu());
@@ -116,7 +120,7 @@ const pastille = e => h("span", { class: "pastille" + (e.statut === "encours" ? 
 const quand = p => p.date === "à fixer" ? "date à fixer" : p.date;
 function bloc(e) { return visibles(e.bloque).map(b => h("div", { class: "bloque" }, ic("alerte"), h("span", null, b.quoi))); }
 function carte(e, n) {
-  const m = n.filter(x => x.etude === e.id).length, q = {}; visibles(e.actions).forEach(a => q[a.qui] = (q[a.qui] || 0) + 1);
+  const m = n.filter(x => x.etude === e.id).length, q = {}; attendus(e).forEach(a => q[a.qui] = (q[a.qui] || 0) + 1);
   return h("button", { class: "carte etude", onclick: () => ouvrir(e.id) }, h("div", { class: "tete" }, pastille(e), m ? h("span", { class: "neuf" }, `${m} ${m > 1 ? "nouveautés" : "nouveauté"}`) : h("span", { class: "doux petit" }, "au " + jour(e.maj + "T12:00:00Z"))),
     h("h3", null, e.titre), jauge(e),
     h("dl", null, h("div", { class: "ordi" }, h("dt", null, "Dernière avancée"), h("dd", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), h("div", null, h("dt", null, "Prochaine étape"), h("dd", null, `${e.prochaine.quoi} (${quand(e.prochaine)})`)),
@@ -126,7 +130,7 @@ function resultats() {
   const net = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), q = net(cherche.trim()), r = [];
   const voir = (etude, quoi, vers, ...t) => { if (net(t.filter(Boolean).join(" ")).includes(q)) r.push(lien({ etude, quoi }, vers)); };
   D.etudes.forEach(e => { voir(e.id, e.point, null, e.titre, e.point, ...e.resume, ...e.participants.map(nomDe)); visibles(e.etapes).forEach(x => voir(e.id, x.titre, "-route", x.titre, x.detail)); visibles(e.decisions).forEach(x => voir(e.id, x.quoi, "-dec", x.quoi, x.reco)); visibles(e.ressources).forEach(x => voir(e.id, x.titre, "-res", x.titre, x.resume)); });
-  D.projets.forEach(x => voir(x.id, x.titre, null, x.titre, x.question, x.methode)); visibles(D.commentaires).forEach(x => voir(x.etude, `${x.nom} : ${x.texte}`, "-rem", x.texte, x.nom, x.reponse && x.reponse.texte)); D.historique.forEach(x => voir(x.etude, x.texte, "-hist", x.texte));
+  D.projets.forEach(x => voir(x.id, x.titre, null, x.titre, x.question, x.methode)); visibles(D.commentaires).forEach(x => voir(x.etude, `${x.nom} : ${x.texte}`, "-rem", x.texte, x.nom, x.reponse && x.reponse.texte)); D.historique.forEach(x => voir(x.etude, x.texte, "-hist", x.texte, x.avant, x.pourquoi));
   return [h("h2", null, r.length ? `${r.length} ${r.length > 1 ? "résultats" : "résultat"}` : "Aucun résultat"), r.length ? h("div", { class: "carte" }, h("ul", { class: "liste" }, r.slice(0, 40))) : h("p", { class: "doux" }, "Essayez un autre mot.")];
 }
 
@@ -135,21 +139,21 @@ const seul = x => x.prive ? h("div", { class: "doux petit" }, "Visible de vous s
 const reserve = t => h("div", { class: "masque" }, ic("cadenas"), h("span", null, t || "Élément réservé jusqu'à la fin des lectures en aveugle."));
 function pEtude() {
   const e = D.etudes.find(x => x.id === vue.id); if (!e) { vue = { page: "accueil" }; return pAccueil(); }
-  const co = D.commentaires.filter(c => c.etude === e.id), hi = D.historique.filter(x => x.etude === e.id), aP = visibles(e.decisions).filter(d => d.etat !== "prise"), pr = visibles(e.decisions).filter(d => d.etat === "prise").reverse(), att = co.filter(c => !c.reponse).length;
+  const co = D.commentaires.filter(c => c.etude === e.id), ci = D.historique.filter(x => x.etude === e.id && x.type), aP = visibles(e.decisions), att = co.filter(c => !c.reponse).length;
   return h("div", { class: "etroit" }, h("button", { class: "retour", onclick: () => aller({ page: "accueil" }) }, ic("gauche"), "Toutes les études"),
     h("div", { class: "tete" }, pastille(e), h("span", { class: "doux petit" }, "Mis à jour le " + jour(e.maj + "T12:00:00Z"))), h("h1", null, e.titre), h("p", { class: "doux petit" }, e.participants.map(nomDe).join(", ")),
     h("div", { class: "resume" }, e.resume.map(t => h("p", null, t))),
     h("div", { class: "carte" }, h("dl", { class: "grille" }, h("div", null, h("dt", null, "Dernière avancée"), h("dd", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), h("div", null, h("dt", null, "Prochaine étape"), h("dd", null, `${e.prochaine.quoi} (${quand(e.prochaine)})`))), bloc(e),
       visibles(e.actions).length ? [h("h2", null, "Qui fait quoi"), h("ul", { class: "liste" }, visibles(e.actions).map(a => h("li", null, h("b", null, nomDe(a.qui)), " : ", a.quoi, a.date ? ` (avant le ${a.date})` : "", a.prive ? h("span", { class: "doux petit" }, " · visible de vous seul") : "")))] : null),
     pli(e.id + "-route", "route", "Étapes", `${e.etapes.filter(x => x.etat === "fait").length} sur ${e.etapes.length}`, h("ol", { class: "frise" }, e.etapes.map(x => x.masque ? h("li", null, h("span", { class: "rond" }), reserve()) : h("li", { class: x.etat }, h("span", { class: "rond" }, x.etat === "fait" ? ic("ok") : null), h("b", null, x.titre), h("div", { class: "doux petit" }, { fait: "Fait", encours: "En cours", avenir: "À venir" }[x.etat] + (x.date ? (x.date === "à fixer" ? ", date à fixer" : ", " + x.date) : "")), x.detail ? h("div", { class: "petit" }, x.detail) : null, seul(x), (k => k ? h("div", { class: "doux petit" }, `${k} ${k > 1 ? "remarques" : "remarque"}`) : null)(co.filter(c => c.etape === x.id).length)))), true),
-    pli(e.id + "-dec", "choix", "Décisions", aP.length ? `${aP.length} à prendre` : "", [aP.length ? h("ul", { class: "liste" }, aP.map(d => h("li", null, h("span", { class: "pastille al" }, "À prendre"), " ", d.quoi, h("div", { class: "doux petit" }, `Par ${nomDe(d.qui)}`, d.reco ? `. Proposition : ${d.reco}` : ""), seul(d)))) : null, pr.length ? h("ul", { class: "liste" }, pr.map(d => h("li", null, d.quoi, h("div", { class: "doux petit" }, `Prise le ${d.date}`, d.avec ? `, ${d.avec}` : ""), seul(d)))) : null, !aP.length && !pr.length ? h("p", { class: "doux" }, "Aucune décision notée.") : null]),
-    pli(e.id + "-res", "livre", "Ressources", e.ressources.length ? String(e.ressources.length) : "", e.ressources.length ? h("ul", { class: "liste" }, e.ressources.map(r => h("li", null, r.masque ? reserve("Document réservé jusqu'à la fin des lectures en aveugle.") : [h("b", null, r.titre), h("p", { class: "petit" }, r.resume), seul(r), /^https:\/\//.test(r.url || "") ? h("a", { class: "lien", href: r.url, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir", ic("sortie")) : null]))) : h("p", { class: "doux" }, "Aucune ressource.")),
+    aP.length ? pli(e.id + "-dec", "choix", "Décisions à prendre", String(aP.length), h("ul", { class: "liste" }, aP.map(d => h("li", null, d.quoi, h("div", { class: "doux petit" }, `Par ${nomDe(d.qui)}`, d.reco ? `. Proposition : ${d.reco}` : ""), seul(d))))) : null,
+    e.ressources.length ? pli(e.id + "-res", "livre", "Ressources", String(e.ressources.length), h("ul", { class: "liste" }, e.ressources.map(r => h("li", null, r.masque ? reserve("Document réservé jusqu'à la fin des lectures en aveugle.") : [h("b", null, r.titre), h("p", { class: "petit" }, r.resume), seul(r), /^https:\/\//.test(r.url || "") ? h("a", { class: "lien", href: r.url, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir", ic("sortie")) : null])))) : null,
     pli(e.id + "-rem", "avis", "Remarques", att ? `${att} à traiter` : co.length ? "toutes traitées" : "", [remarques(co, e), formulaire(e)]),
-    pli(e.id + "-hist", "temps", "Historique", "", journal(hi)),
+    ci.length ? pli(e.id + "-hist", "temps", "Changements et idées", String(ci.length), journal(ci)) : null,
     D.moi.admin && e.aveugle ? pli(e.id + "-avg", "cadenas", "Lecture en aveugle", "", [h("p", { class: "petit doux" }, "Résultats, référence et réponses des IA restent cachés, même dans les remarques. Débloquez une personne quand elle a fini toutes ses lectures."), D.lecteurs.filter(l => !l.etudes || l.etudes.includes(e.id)).map(l => h("label", { class: "case" }, h("input", { type: "checkbox", checked: l.debloque.includes(e.id), onchange: async ev => { const c = ev.target; if (c.checked && !confirm(`Montrer les résultats de cette étude à ${l.nom} ?`)) { c.checked = false; return; } c.disabled = true; await agir(() => api("debloquer", { etude: e.id, personne: l.id, oui: c.checked }), c.checked ? "Résultats visibles." : "Résultats cachés."); } }), h("span", null, `${l.nom} voit les résultats`)))]) : null);
 }
 async function agir(f, msg) { try { await f(); annoncer(msg); if (document.activeElement) document.activeElement.blur(); occupe = false; await charger(); return true; } catch (e) { annoncer(ERR[e.message] || ERR.reseau); return false; } }
-const ORIG = { mail: "par mail", document: "dans le document commun" };
+const ORIG = { mail: "par mail", document: "dans le document commun", oral: "à l'oral" };
 function remarques(l, e) {
   if (!l.length) return h("p", { class: "doux" }, "Aucune remarque pour l'instant.");
   return h("ul", { class: "liste" }, l.map(c => { const et = (e.etapes || []).find(x => x.id === c.etape), k = "rep" + c.id;
@@ -169,18 +173,23 @@ function formulaire(e) {
 }
 
 /* ---------- historique, idées, avis ---------- */
+const GENRE = x => ({ direction: x.avant ? "Changement" : "Décision", idee: "Idée", remarque: "Remarque" }[x.type] || "Avancée");
+const phraseJ = x => x.type === "remarque" ? h("button", { class: "ligne", onclick: () => ouvrir(x.etude, "-rem") }, h("span", null, x.masque ? "Remarque réservée" : x.texte), ic("droite")) : x.texte;
 function journal(l, avecEtude) {
   if (!l.length) return h("p", { class: "doux" }, "Rien à cette date."); const js = [...new Set(l.map(x => cleJour(x.le)))];
-  return js.map(j => [h("h2", null, new Date(j + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })), h("ul", { class: "liste" }, l.filter(x => cleJour(x.le) === j).map(x => h("li", null, avecEtude ? h("div", { class: "doux petit" }, titre(x.etude)) : null, x.texte, x.provisoire ? [" ", h("span", { class: "pastille al" }, "Provisoire")] : null, x.controle ? [" ", h("span", { class: "pastille" }, "Contrôlé")] : null, x.prive ? h("div", { class: "doux petit" }, "Visible de vous seul") : null)))]);
+  return js.map(j => [h("h2", null, new Date(j + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })), h("ul", { class: "liste" }, l.filter(x => cleJour(x.le) === j).map(x => h("li", null, h("div", { class: "doux petit" }, h("span", { class: "genre " + (x.type || "avancee") }, GENRE(x)), avecEtude ? ` ${titre(x.etude)}` : null), phraseJ(x), x.avant ? h("div", { class: "petit" }, h("b", null, "Avant : "), x.avant) : null, x.pourquoi ? h("div", { class: "petit" }, h("b", null, "Pourquoi : "), x.pourquoi) : null, x.qui ? h("div", { class: "doux petit" }, x.qui) : null, x.provisoire ? [" ", h("span", { class: "pastille al" }, "Provisoire")] : null, x.controle ? [" ", h("span", { class: "pastille" }, "Contrôlé")] : null, x.prive ? h("div", { class: "doux petit" }, "Visible de vous seul") : null)))]);
 }
 function pHistorique() {
-  const l = D.historique.filter(x => (!histo.etude || x.etude === histo.etude) && (!histo.jour || cleJour(x.le) === histo.jour));
-  return h("div", { class: "etroit" }, h("h1", null, "Historique"), h("div", { class: "form deux" }, h("label", null, "Étude", h("select", { onchange: e => { histo.etude = e.target.value; dessiner(); } }, h("option", { value: "" }, "Toutes"), D.etudes.map(e => h("option", { value: e.id, selected: histo.etude === e.id }, e.titre)))), h("label", null, "Jour", h("input", { type: "date", value: histo.jour, onchange: e => { histo.jour = e.target.value; dessiner(); } }))), journal(l, true));
+  const tout = [...D.historique, ...D.commentaires.map(c => ({ id: c.id, etude: c.etude, le: c.le, type: "remarque", texte: c.texte, masque: c.masque, qui: `${c.nom}${c.reponse ? ", prise en compte" : ""}` }))].sort((a, b) => a.le < b.le ? 1 : -1);
+  const l = tout.filter(x => (!histo.etude || x.etude === histo.etude) && (!histo.jour || cleJour(x.le) === histo.jour) && (!histo.type || (x.type || "avancee") === histo.type));
+  const liste = (nom, cle, o) => h("label", null, nom, h("select", { onchange: e => { histo[cle] = e.target.value; dessiner(); } }, o.map(([v, t]) => h("option", { value: v, selected: histo[cle] === v }, t))));
+  return h("div", { class: "etroit" }, h("h1", null, "Journal"), h("div", { class: "form trois" }, liste("Afficher", "type", [["", "Tout"], ["direction", "Changements et décisions"], ["idee", "Idées"], ["remarque", "Remarques"], ["avancee", "Avancées"]]), liste("Étude", "etude", [["", "Toutes"], ...D.etudes.map(e => [e.id, e.titre])]), h("label", null, "Jour", h("input", { type: "date", value: histo.jour, onchange: e => { histo.jour = e.target.value; dessiner(); } }))), journal(l, true));
 }
 function pProjets() {
-  return h("div", { class: "etroit" }, h("h1", null, "Idées de projets"), h("p", { class: "doux" }, "Reprises du document commun."), D.projets.map(p => { const c = D.commentaires.filter(x => x.etude === p.id);
-    return pli("p-" + p.id, null, `${p.lettre}. ${p.titre}`, p.etude ? "étude ouverte" : c.length ? `${c.length} ${c.length > 1 ? "remarques" : "remarque"}` : "", [h("p", null, p.question), h("p", { class: "petit" }, p.methode), h("p", { class: "doux petit" }, `Proposé par ${nomDe(p.par)}. Priorité : ${p.priorite.replace("Priorité ", "").toLowerCase()}. Délai : ${p.delai.toLowerCase()}.`),
-      p.etude ? h("button", { class: "retour", onclick: () => ouvrir(p.etude) }, "Voir l'étude", ic("droite")) : [c.length ? remarques(c, p) : null, formulaire(p)]]); }));
+  const lib = D.projets.filter(p => !p.etude), etu = D.etudes.map(e => ({ e, l: D.projets.filter(p => p.etude === e.id) })).filter(x => x.l.length), min = t => t.toLowerCase();
+  return h("div", { class: "etroit" }, h("h1", null, "Idées à étudier"), D.lienDoc ? h("a", { class: "lien", href: D.lienDoc, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir le document commun", ic("sortie")) : null, lib.map(p => { const c = D.commentaires.filter(x => x.etude === p.id);
+    return pli("p-" + p.id, null, p.titre, c.length ? `${c.length} ${c.length > 1 ? "remarques" : "remarque"}` : "", [h("p", null, p.question), p.methode ? h("p", { class: "petit" }, p.methode) : null, h("p", { class: "doux petit" }, [`Proposé par ${nomDe(p.par)}`, p.lettre ? `projet ${p.lettre} du document` : "", /fixer/i.test(p.priorite || "à fixer") ? "" : min(p.priorite), /fixer/i.test(p.delai || "à fixer") ? "" : `délai estimé ${min(p.delai)}`].filter(Boolean).join(", ") + "."), c.length ? remarques(c, p) : null, formulaire(p)]); }),
+    etu.length ? [h("h2", null, "Déjà devenues des études"), h("div", { class: "carte" }, h("ul", { class: "liste" }, etu.map(({ e, l }) => h("li", null, h("button", { class: "ligne", onclick: () => ouvrir(e.id) }, h("span", null, e.titre, h("br"), h("span", { class: "doux petit" }, l.map(p => `Projet ${p.lettre}, ${nomDe(p.par)}`).join(" ; "))), ic("droite"))))))] : null);
 }
 function pAvis() {
   const b = brouillons.avis || (brouillons.avis = { texte: "", idem: alea() });
