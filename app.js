@@ -136,7 +136,7 @@ function resultats() {
 
 /* ---------- document (protocole) ---------- */
 const lisible = r => !r.masque && r.lire && !r.lire.masque;
-const infoDoc = r => [`${r.lire.version} du ${r.lire.date}`, r.prive || r.lire.prive ? "visible de vous seul" : ""].filter(Boolean).join(", ");
+const infoDoc = r => [`${r.lire.version}${/ée$/.test(r.lire.version) ? " le " : " du "}${r.lire.date}`, r.prive || r.lire.prive ? "visible de vous seul" : ""].filter(Boolean).join(", ");
 const boutonDoc = (e, r, nom) => h("button", { class: "b lire", onclick: () => aller({ page: "doc", id: e.id, doc: r.id }) }, ic("livre"), h("span", null, nom || "Lire"));
 let docs = {}; // gardé en mémoire seulement, jamais sur l'appareil
 const enLigne = l => l.map(x => typeof x === "string" ? x : h({ b: "b", i: "i", sup: "sup" }[x[0]] || "span", null, x[1]));
