@@ -41,7 +41,7 @@ function annoncer(t) { const z = $("#annonce"), d = h("div", null, t); z.replace
 
 async function api(op, corps) {
   let o; try { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, credentials: "omit", referrerPolicy: "no-referrer", body: JSON.stringify({ op, jeton, ...corps }) }); o = await r.json(); } catch { throw new Error("reseau"); }
-  if (!o.ok) { if (o.err === "session" && op !== "connexion") { jeton = null; D = null; mem.set("suivi_jeton", null); entree(ERR.session); } throw new Error(o.err); } return o;
+  if (!o.ok) { if (o.err === "session" && op !== "connexion") { jeton = null; D = null; docs = {}; mem.set("suivi_jeton", null); entree(ERR.session); } throw new Error(o.err); } return o;
 }
 async function charger(silence) {
   if (occupe) return; occupe = true; const avant = JSON.stringify(D);
@@ -66,8 +66,8 @@ function quiEtesVous(l, code) {
 }
 
 /* ---------- navigation ---------- */
-function aller(v, remplace) { vue = v; const u = "#" + [v.page, v.id].filter(Boolean).join("/"); remplace ? history.replaceState(null, "", u) : history.pushState(null, "", u); dessiner(); scrollTo(0, 0); if (v.vers) { const c = document.getElementById(v.vers); if (c) { c.open = true; c.scrollIntoView(); } } }
-function lireAdresse() { const [p, id] = location.hash.slice(1).split("/"); vue = ["accueil", "etude", "projets", "historique", "avis"].includes(p) ? { page: p, id } : { page: "accueil" }; }
+function aller(v, remplace) { vue = v; const u = "#" + [v.page, v.id, v.doc].filter(Boolean).join("/"); remplace ? history.replaceState(null, "", u) : history.pushState(null, "", u); dessiner(); scrollTo(0, 0); if (v.vers) { const c = document.getElementById(v.vers); if (c) { c.open = true; c.scrollIntoView(); } } }
+function lireAdresse() { const [p, id, doc] = location.hash.slice(1).split("/"); vue = ["accueil", "etude", "doc", "projets", "historique", "avis"].includes(p) ? { page: p, id, doc } : { page: "accueil" }; }
 addEventListener("popstate", () => { lireAdresse(); if (D) dessiner(); });
 const ouvrir = (id, vers) => { const x = chose(id); if (!x) return; x.question ? (ouverts["p-" + id] = true, aller({ page: "projets", vers: "p-" + id })) : (vers && (ouverts[id + vers] = true), aller({ page: "etude", id, vers: vers ? id + vers : null })); };
 function pli(cle, icone, nom, droite, corps, ouvert) {
@@ -76,10 +76,10 @@ function pli(cle, icone, nom, droite, corps, ouvert) {
 }
 function dessiner() {
   if (!D) return; const y = scrollY;
-  const page = { accueil: pAccueil, etude: pEtude, projets: pProjets, historique: pHistorique, avis: pAvis }[vue.page]();
-  const o = (p, i, n) => h("button", { onclick: () => aller({ page: p }), "aria-current": vue.page === p || (p === "accueil" && vue.page === "etude") ? "page" : null }, ic(i), h("span", null, n));
+  const page = { accueil: pAccueil, etude: pEtude, doc: pDoc, projets: pProjets, historique: pHistorique, avis: pAvis }[vue.page]();
+  const o = (p, i, n) => h("button", { onclick: () => aller({ page: p }), "aria-current": vue.page === p || (p === "accueil" && ["etude", "doc"].includes(vue.page)) ? "page" : null }, ic(i), h("span", null, n));
   $("#app").replaceChildren(h("main", null, page), h("nav", { "aria-label": "Menu" }, o("accueil", "accueil", "Accueil"), D.projets.length ? o("projets", "projets", "Idées") : null, o("historique", "temps", "Journal"), o("avis", "avis", "Votre avis")));
-  document.title = vue.page === "etude" && chose(vue.id) ? chose(vue.id).titre : "Suivi des études"; scrollTo(0, y);
+  document.title = ["etude", "doc"].includes(vue.page) && chose(vue.id) ? chose(vue.id).titre : "Suivi des études"; scrollTo(0, y);
 }
 
 /* ---------- accueil ---------- */
@@ -134,6 +134,27 @@ function resultats() {
   return [h("h2", null, r.length ? `${r.length} ${r.length > 1 ? "résultats" : "résultat"}` : "Aucun résultat"), r.length ? h("div", { class: "carte" }, h("ul", { class: "liste" }, r.slice(0, 40))) : h("p", { class: "doux" }, "Essayez un autre mot.")];
 }
 
+/* ---------- document (protocole) ---------- */
+const lisible = r => !r.masque && r.lire && !r.lire.masque;
+const infoDoc = r => [`${r.lire.version} du ${r.lire.date}`, r.prive || r.lire.prive ? "visible de vous seul" : ""].filter(Boolean).join(", ");
+const boutonDoc = (e, r, nom) => h("button", { class: "b lire", onclick: () => aller({ page: "doc", id: e.id, doc: r.id }) }, ic("livre"), h("span", null, nom || "Lire"));
+let docs = {}; // gardé en mémoire seulement, jamais sur l'appareil
+const enLigne = l => l.map(x => typeof x === "string" ? x : h({ b: "b", i: "i", sup: "sup" }[x[0]] || "span", null, x[1]));
+function blocDoc(b) {
+  if (b.t === "table") return h("div", { class: "tableau", tabindex: "0", role: "region", "aria-label": "Tableau" }, h("table", null, b.l.map((l, i) => h("tr", null, l.map(c => h(i || !b.entete ? "td" : "th", null, enLigne(c)))))));
+  if (b.t === "ul" || b.t === "ol") return h(b.t, null, b.l.map(x => h("li", null, enLigne(x))));
+  return h({ h2: "h2", h3: "h3" }[b.t] || "p", { class: b.t === "note" ? "note" : null }, enLigne(b.x));
+}
+function pDoc() {
+  const e = D.etudes.find(x => x.id === vue.id), r = e && e.ressources.find(x => x.id === vue.doc); if (!r || !lisible(r)) { vue = e ? { page: "etude", id: e.id } : { page: "accueil" }; return e ? pEtude() : pAccueil(); }
+  const k = [e.id, r.id, r.lire.version, r.lire.date].join("/"), zone = h("article", { class: "carte doc" });
+  const montrer = () => zone.replaceChildren(...docs[k].map(blocDoc));
+  const chercher = async () => { zone.replaceChildren(h("div", { class: "attente", role: "status", "aria-label": "Chargement" }, ic("rond")));
+    try { docs[k] = (await api("document", { etude: e.id, id: r.id })).blocs; montrer(); } catch (x) { zone.replaceChildren(h("p", null, x.message === "introuvable" ? "Ce document n'est plus disponible." : "Le document ne s'ouvre pas. Vérifiez votre connexion."), h("button", { class: "b2", onclick: chercher }, "Réessayer")); } };
+  docs[k] ? montrer() : chercher();
+  return h("div", { class: "etroit" }, h("button", { class: "retour", onclick: () => aller({ page: "etude", id: e.id }) }, ic("gauche"), "Retour à l'étude"), h("h1", null, r.titre), h("p", { class: "doux petit" }, [e.titre, infoDoc(r)].filter(Boolean).join(" · ")), zone);
+}
+
 /* ---------- étude ---------- */
 const seul = x => x.prive ? h("div", { class: "doux petit" }, "Visible de vous seul") : null;
 const reserve = t => h("div", { class: "masque" }, ic("cadenas"), h("span", null, t || "Élément réservé jusqu'à la fin des lectures en aveugle."));
@@ -142,12 +163,13 @@ function pEtude() {
   const co = D.commentaires.filter(c => c.etude === e.id), ci = D.historique.filter(x => x.etude === e.id && x.type), aP = visibles(e.decisions), att = co.filter(c => !c.reponse).length;
   return h("div", { class: "etroit" }, h("button", { class: "retour", onclick: () => aller({ page: "accueil" }) }, ic("gauche"), "Toutes les études"),
     h("div", { class: "tete" }, pastille(e), h("span", { class: "doux petit" }, "Mis à jour le " + jour(e.maj + "T12:00:00Z"))), h("h1", null, e.titre), h("p", { class: "doux petit" }, e.participants.map(nomDe).join(", ")),
+    (r => r ? h("div", { class: "acces" }, boutonDoc(e, r, "Lire le protocole"), h("span", { class: "doux petit" }, infoDoc(r))) : null)(e.ressources.find(r => lisible(r) && r.type === "protocole")),
     h("div", { class: "resume" }, e.resume.map(t => h("p", null, t))),
     h("div", { class: "carte" }, h("dl", { class: "grille" }, h("div", null, h("dt", null, "Dernière avancée"), h("dd", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), h("div", null, h("dt", null, "Prochaine étape"), h("dd", null, `${e.prochaine.quoi} (${quand(e.prochaine)})`))), bloc(e),
       visibles(e.actions).length ? [h("h2", null, "Qui fait quoi"), h("ul", { class: "liste" }, visibles(e.actions).map(a => h("li", null, h("b", null, nomDe(a.qui)), " : ", a.quoi, a.date ? ` (avant le ${a.date})` : "", a.prive ? h("span", { class: "doux petit" }, " · visible de vous seul") : "")))] : null),
     pli(e.id + "-route", "route", "Étapes", `${e.etapes.filter(x => x.etat === "fait").length} sur ${e.etapes.length}`, h("ol", { class: "frise" }, e.etapes.map(x => x.masque ? h("li", null, h("span", { class: "rond" }), reserve()) : h("li", { class: x.etat }, h("span", { class: "rond" }, x.etat === "fait" ? ic("ok") : null), h("b", null, x.titre), h("div", { class: "doux petit" }, { fait: "Fait", encours: "En cours", avenir: "À venir" }[x.etat] + (x.date ? (x.date === "à fixer" ? ", date à fixer" : ", " + x.date) : "")), x.detail ? h("div", { class: "petit" }, x.detail) : null, seul(x), (k => k ? h("div", { class: "doux petit" }, `${k} ${k > 1 ? "remarques" : "remarque"}`) : null)(co.filter(c => c.etape === x.id).length)))), true),
     aP.length ? pli(e.id + "-dec", "choix", "Décisions à prendre", String(aP.length), h("ul", { class: "liste" }, aP.map(d => h("li", null, d.quoi, h("div", { class: "doux petit" }, `Par ${nomDe(d.qui)}`, d.reco ? `. Proposition : ${d.reco}` : ""), seul(d))))) : null,
-    e.ressources.length ? pli(e.id + "-res", "livre", "Ressources", String(e.ressources.length), h("ul", { class: "liste" }, e.ressources.map(r => h("li", null, r.masque ? reserve("Document réservé jusqu'à la fin des lectures en aveugle.") : [h("b", null, r.titre), h("p", { class: "petit" }, r.resume), (l => l.length ? h("p", { class: "doux petit" }, `${l.length > 1 ? `Modifié ${l.length} fois, la dernière` : "Modifié"} le ${jour(l[0].le)}`) : null)(D.historique.filter(x => x.etude === e.id && x.doc === r.id)), seul(r), /^https:\/\//.test(r.url || "") ? h("a", { class: "lien", href: r.url, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir", ic("sortie")) : null])))) : null,
+    e.ressources.length ? pli(e.id + "-res", "livre", "Ressources", String(e.ressources.length), h("ul", { class: "liste" }, e.ressources.map(r => h("li", null, r.masque ? reserve("Document réservé jusqu'à la fin des lectures en aveugle.") : [h("b", null, r.titre), h("p", { class: "petit" }, r.resume), (l => l.length ? h("p", { class: "doux petit" }, `${l.length > 1 ? `Modifié ${l.length} fois, la dernière` : "Modifié"} le ${jour(l[0].le)}`) : null)(D.historique.filter(x => x.etude === e.id && x.doc === r.id)), seul(r), lisible(r) ? h("div", { class: "acces" }, boutonDoc(e, r), h("span", { class: "doux petit" }, infoDoc(r))) : null, /^https:\/\//.test(r.url || "") ? h("a", { class: "lien", href: r.url, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir", ic("sortie")) : null])))) : null,
     pli(e.id + "-rem", "avis", "Remarques", att ? `${att} à traiter` : co.length ? "toutes traitées" : "", [remarques(co, e), formulaire(e)]),
     ci.length ? pli(e.id + "-hist", "temps", "Changements et idées", String(ci.length), journal(ci)) : null,
     D.moi.admin && e.aveugle ? pli(e.id + "-avg", "cadenas", "Lecture en aveugle", "", [h("p", { class: "petit doux" }, "Résultats, référence et réponses des IA restent cachés, même dans les remarques. Débloquez une personne quand elle a fini toutes ses lectures."), D.lecteurs.filter(l => !l.etudes || l.etudes.includes(e.id)).map(l => h("label", { class: "case" }, h("input", { type: "checkbox", checked: l.debloque.includes(e.id), onchange: async ev => { const c = ev.target; if (c.checked && !confirm(`Montrer les résultats de cette étude à ${l.nom} ?`)) { c.checked = false; return; } c.disabled = true; await agir(() => api("debloquer", { etude: e.id, personne: l.id, oui: c.checked }), c.checked ? "Résultats visibles." : "Résultats cachés."); } }), h("span", null, `${l.nom} voit les résultats`)))]) : null);
@@ -198,7 +220,7 @@ function pAvis() {
     h("form", { class: "form", onsubmit: async ev => { ev.preventDefault(); const bt = ev.target.querySelector(".b"); if (bt.disabled) return; bt.disabled = true; if (!await agir(async () => { await api("avis", b); delete brouillons.avis; }, "Merci, avis envoyé.")) bt.disabled = false; } }, h("label", null, "Votre avis", h("textarea", { maxlength: 2000, value: b.texte, oninput: ev => b.texte = ev.target.value })), h("button", { class: "b" }, "Envoyer")),
     D.avis.length ? [h("h2", null, D.moi.admin ? "Avis reçus" : "Vos avis"), h("div", { class: "carte" }, h("ul", { class: "liste" }, D.avis.map(a => h("li", { class: "com" }, h("div", { class: "petit doux" }, `${a.nom}, ${jour(a.le)}`), h("p", null, a.texte)))))] : null,
     h("h2", null, "Réglages"), h("div", { class: "carte form" }, h("label", null, "Apparence", h("select", { onchange: e => { mem.set("suivi_theme", e.target.value || null); theme(e.target.value); } }, [["", "Comme l'appareil"], ["clair", "Clair"], ["sombre", "Sombre"]].map(([v, t]) => h("option", { value: v, selected: (mem.get("suivi_theme") || "") === v }, t)))),
-      h("p", { class: "petit doux" }, `Connecté : ${D.moi.nom}`), D.moi.reduit ? h("p", { class: "petit" }, "Vous êtes dans l'espace commun. Vos éléments réservés s'ouvrent avec votre code personnel : déconnectez-vous, puis entrez-le.") : null, h("button", { class: "b2", onclick: async () => { try { await api("sortir"); } catch { } jeton = null; D = null; brouillons = {}; mem.set("suivi_jeton", null); entree(); } }, "Se déconnecter")));
+      h("p", { class: "petit doux" }, `Connecté : ${D.moi.nom}`), D.moi.reduit ? h("p", { class: "petit" }, "Vous êtes dans l'espace commun. Vos éléments réservés s'ouvrent avec votre code personnel : déconnectez-vous, puis entrez-le.") : null, h("button", { class: "b2", onclick: async () => { try { await api("sortir"); } catch { } jeton = null; D = null; docs = {}; brouillons = {}; mem.set("suivi_jeton", null); entree(); } }, "Se déconnecter")));
 }
 
 /* ---------- actualisation ---------- */

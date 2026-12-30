@@ -84,3 +84,7 @@ input[type=date],input[type=search]{min-height:48px;-webkit-appearance:none;appe
 .trois{display:grid;gap:10px}@media (min-width:760px){.trois{grid-template-columns:1fr 1fr 1fr}}
 .dif{list-style:none;padding:6px 0 6px 10px;margin:6px 0;border-left:3px solid var(--fort);font-size:.875rem;display:grid;gap:2px}
 @media (max-width:759px){.trois{grid-template-columns:1fr 1fr}.trois label:last-child{grid-column:1/-1}}
+.acces{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}.lire{display:inline-flex;align-items:center;gap:8px}
+.doc{margin-top:14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);line-height:1.6}.doc h2{margin:14px 0 0;font-size:1.12rem}.doc h3{margin:8px 0 0;font-size:1rem}.doc ul,.doc ol{padding-left:22px;display:grid;gap:6px}
+.doc .note{background:var(--alerte-fond);color:var(--alerte);border-radius:10px;padding:10px 12px}.doc sup{font-size:.72em;line-height:0}
+.tableau{overflow-x:auto}.tableau table{border-collapse:collapse;width:100%}.tableau td,.tableau th{border:1px solid var(--trait);padding:8px 10px;text-align:left;vertical-align:top;min-width:96px;overflow-wrap:normal;word-break:normal}.tableau th{background:var(--fond)}
