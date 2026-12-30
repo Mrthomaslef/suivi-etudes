@@ -12,7 +12,7 @@ function h(tag, a, ...enf) {
     else if (["value", "checked", "disabled", "open", "selected"].includes(k)) e[k] = v;
     else e.setAttribute(k, v === true ? "" : v);
   }
-  e.append(...enf.flat(3).filter(x => x != null && x !== false)); return e;
+  e.append(...enf.flat(3).filter(x => x != null && x !== false).map(x => typeof x === "string" ? x.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : x)); return e;
 }
 const TRACES = { // Lucide (ISC)
   accueil: ["m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M9 22V12h6v10"], projets: ["M9 18h6", "M10 22h4", "M15.1 14c.2-1 .7-1.700 1.400-2.500A6 6 0 1 0 7.500 11.500c.7.8 1.200 1.500 1.400 2.500"],
@@ -22,6 +22,24 @@ const TRACES = { // Lucide (ISC)
   route: ["M9 6h12", "M9 12h12", "M9 18h12", "M4 6h.01", "M4 12h.01", "M4 18h.01"], choix: ["M6 3v12", "M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M18 9a9 9 0 0 1-9 9"], livre: ["M4 19.500v-15A2.500 2.500 0 0 1 6.500 2H20v20H6.500a2.500 2.500 0 0 1 0-5H20"] };
 function ic(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true");
   for (const d of TRACES[n]) { const p = document.createElementNS(s.namespaceURI, "path"); p.setAttribute("d", d); s.append(p); } return s; }
+
+/* Dessins maison. Quatre teintes, réglées par la feuille de style : p (plein), q (clair), l (trait), s (accent). */
+const DESSINS = {
+  os: [["g", "rotate(24 80 80)", [["p", "M67 72V46c-13 1-21-8-18-18 3-9 14-12 21-6 2 3 5 6 10 6s8-3 10-6c7-6 18-3 21 6 3 10-5 19-18 18v29l-7-6-6 9-7-8z"], ["p", "M70 88l6-7 7 8 6-8 8 6v28c13-1 21 8 18 18-3 9-14 12-21 6-2-3-5-6-10-6s-8 3-10 6c-7 6-18 3-21-6-3-10 5-19 17-18z"], ["l", "M77 40v18M84 104v18"], ["s", "M50 74l-13-5M50 86l-14 4M113 71l13-6M114 84l14 3"]]]],
+  vertebre: [["g", "translate(11 13) scale(.86)", [["p","M80 10c26 0 42 14 42 33 0 12-6 20-13 26l3 11c8-1 18-6 27-9 9-2 14 8 6 14-10.5 7-24 11-34 17-8 5-16 9-19 17l-3 22c-1 12-17 12-18 0l-3-22c-3-8-11-12-19-17-10-6-24-10-34-17-8-6-3-16 6-14 9 3 19 8 27 9l3-11c-7-6-13-14-13-26 0-19 16-33 42-33zM80 73c-9 0-17-1-20 4-4 8 8 27 20 27s24-19 20-27c-3-5-11-4-20-4z"],["s","M94 12l-8 15 8 10-10 13 5 16"]]]],
+  epaule: [["q", "M92 42l44 16-22 82c-3 8-10 7-13 0L88 92c-6-6-6-18 1-24z"], ["p", "M64 56c17 0 29 12 29 28 0 12-7 20-17 25l-4 37H42l2-46c-8-6-12-13-11-22 2-13 14-22 31-22z"], ["p", "M42 34c20-14 48-16 76-8l24 4c6 2 5 10-1 10l-28-1c-24-3-42-2-62 8-9 4-16-7-9-13z"], ["s2", "M98 64v44M98 108L42 40"], ["dot", "98 64 5"], ["dot", "98 108 5"], ["dot", "42 40 5"]],
+  bulle: [["q", "M30 38h66q8 0 8 8v88q0 8-8 8H30q-8 0-8-8V46q0-8 8-8z"], ["g", "translate(-6 34) scale(.66)", [["p", "M84 62V42c-11 1-18-7-15-16 2-8 12-10 18-5 2 3 4 5 9 5s7-2 9-5c6-5 16-3 18 5 3 9-4 17-15 16v72c11-1 18 7 15 16-2 8-12 10-18 5-2-3-4-5-9-5s-7 2-9 5c-6 5-16 3-18-5-3-9 4-17 15-16z"]]], ["bulle", "M84 16h48q12 0 12 12v28q0 12-12 12h-22l-16 15 2-15H84q-12 0-12-12V28q0-12 12-12z"], ["lb", "M86 35h44M86 49h28"]],
+  interne: [["q", "M80 10a62 62 0 0 1 62 62v66q0 6-6 6H24q-6 0-6-6V72a62 62 0 0 1 62-62z"], ["p", "M28 144c0-30 16-46 38-48l14 14 14-14c22 2 38 18 38 48z"], ["peau", "M68 82h24v18L80 112 68 100z"], ["peau", "M56 54q0-26 24-26t24 26q0 34-24 36-24-2-24-36z"], ["s0", "M54 58q-4-36 28-36 30 0 24 36-6-4-8-16-18 4-34-2-6 8-10 18z"], ["l", "M58 100c-4 16 0 24 8 26M102 100c4 12 2 18-2 22"], ["dot", "100 127 6"], ["l", "M66 126v8"]],
+  pied: [["p", "M60 62c14-10 40-12 52 0 10 12 4 28-2 40-5 12-4 20-6 30-3 14-28 16-34 2-4-10 0-20-4-32-4-14-16-30-6-40z"], ["p", "M50 26c9-3 16 4 17 13s-3 16-10 17-14-6-15-14 2-14 8-16z"], ["pt", "78 32 7 10"], ["pt", "94 33 6.500 9"], ["pt", "108 40 6 8"], ["pt", "119 52 5.500 7"], ["q2", "M70 66l4 34M82 62l0 36M94 63l-3 35M104 69l-6 30"], ["dot", "98 60 6"], ["s2", "M98 45a15 15 0 1 1-.1 0"]],
+  sein: [["q", "M28 14h20c4 26 2 34 22 48 28 18 42 30 42 46 0 22-28 30-52 28l-4 10H28z"], ["p", "M50 62c30 10 58 30 60 46 0 16-26 22-50 20-10-20-14-44-10-66z"], ["l", "M108 108C92 104 78 94 66 78M108 108c-16 0-30-4-44-12M108 108c-14 6-26 8-40 6"], ["dot", "72 98 6"], ["s2", "M72 83a15 15 0 1 1-.1 0"], ["pt", "112 108 5 6"]],
+  foie: [["p", "M16 62c4-24 30-36 62-34 32 1 58 8 66 18 6 8-6 20-24 28-22 10-34 18-46 36-10 16-28 28-44 18-16-12-18-42-14-66z"], ["q2", "M78 30c2 16 0 30-8 44M70 74c-12 4-24 4-36-2M70 74c0 14-6 24-16 34M76 56c16 2 30 0 44-8"], ["pl", "M84 96c10-4 20 4 18 16s-12 22-20 18-8-28 2-34z"], ["s", "M94 96c8-8 18-8 24 2v36"]],
+};
+function dessin(n) {
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 160 160"); s.setAttribute("class", "dessin"); s.setAttribute("aria-hidden", "true");
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const poser = (dans, l) => l.forEach(([c, d, f]) => { if (c === "g") { const g = el("g", { transform: d }); poser(g, f); dans.append(g); } else if (c === "dot" || c === "pt") { const [x, y, a, b] = d.split(" "); dans.append(el("ellipse", { cx: x, cy: y, rx: a, ry: b || a, class: "d-" + (c === "dot" ? "dot" : "p") })); } else if (d) dans.append(el("path", { d, class: "d-" + c })); });
+  poser(s, DESSINS[n] || DESSINS.os); return s;
+}
 
 /* ---------- état ---------- */
 let jeton = null, D = null, vue = { page: "accueil" }, filtre = "", cherche = "", brouillons = {}, ouverts = {}, occupe = false, histo = { etude: "", jour: "", type: "" };
@@ -95,6 +113,14 @@ function abrege(cle, l) { // trois lignes, le reste au toucher : les études res
   const tout = ouverts["tout-" + cle] || l.length <= 4;
   return [h("ul", { class: "liste" }, tout ? l : l.slice(0, 3)), tout ? null : h("button", { class: "retour", onclick: () => { ouverts["tout-" + cle] = true; dessiner(); } }, `Voir les ${l.length - 3} autres`)];
 }
+const teinte = e => "t-" + (e && e.teinte || "ardoise");
+const salut = () => (new Date().getHours() < 18 ? "Bonjour " : "Bonsoir ") + D.moi.nom.split(" ")[0];
+function accueilli(act, p) { // en tête : ce qui attend la personne, étude par étude
+  const l = act.map(a => { const e = D.etudes.find(x => x.id === a.etude); return h("li", null, h("button", { class: "tache " + teinte(e), onclick: () => ouvrir(a.etude, a.vers) }, h("span", { class: "vignette" }, dessin(e.dessin)), h("span", { class: "quoi" }, h("span", { class: "ou" }, e.titre), h("b", null, a.quoi), a.date ? h("span", { class: "ou" }, "avant le " + a.date) : null), ic("droite"))); });
+  const tout = ouverts["tout-attend"] || l.length <= 4;
+  return h("section", { class: "attend", "aria-label": "Ce qui vous attend" }, h("div", { class: "bonjour" }, h("h1", null, filtre ? "Avec " + nomDe(filtre) : salut()), h("p", null, !l.length ? (filtre ? "Rien ne l'attend pour le moment." : "Rien ne vous attend pour le moment.") : `${l.length} ${l.length > 1 ? "actions" : "action"} ${filtre ? (l.length > 1 ? "attendent " : "attend ") + nomDe(filtre) : l.length > 1 ? "vous attendent" : "vous attend"}.`)),
+    l.length ? h("ul", { class: "taches" }, tout ? l : l.slice(0, 3), tout ? null : h("li", null, h("button", { class: "tache plus", onclick: () => { ouverts["tout-attend"] = true; dessiner(); } }, `Voir les ${l.length - 3} autres`, ic("bas")))) : null);
+}
 function pAccueil() {
   const n = nouveautes(), p = filtre || D.moi.id, es = D.etudes.filter(e => !filtre || e.participants.includes(filtre));
   const act = es.flatMap(e => attendus(e).filter(a => a.qui === p));
@@ -102,29 +128,26 @@ function pAccueil() {
   const zone = h("div");
   const contenu = () => {
     if (cherche.trim().length > 1) return resultats();
-    return [
-      h("div", { class: D.derniereVisite ? "deux" : "" },
-        D.derniereVisite ? pli("neuf", "temps", "Nouveau depuis votre visite", `${jour(D.derniereVisite)} · ${n.length || "rien"}`, n.length ? abrege("neuf", n.map(x => lien(x, x.type === "h" ? "-hist" : "-rem"))) : h("p", { class: "doux" }, "Rien n'a changé."), n.length > 0) : null,
-        pli("attend", "ok", filtre ? `Ce qui attend ${nomDe(filtre)}` : "Ce qui vous attend", String(act.length || "rien"), act.length ? abrege("attend", act.map(a => lien({ ...a, quoi: a.quoi + (a.date ? ` (avant le ${a.date})` : "") }, a.vers))) : h("p", { class: "doux" }, "Rien pour le moment."), true)),
-      ...D.espaces.map(s => { const l = es.filter(e => e.espace === s.id); return l.length ? [D.espaces.length > 1 ? h("h2", null, s.nom) : h("h2", null, "Les études"), h("div", { class: "grille" }, l.map(e => carte(e, n)))] : []; }).flat()];
+    return [ accueilli(act, p),
+      D.derniereVisite ? pli("neuf", "temps", "Nouveau depuis votre visite", `${jour(D.derniereVisite)} · ${n.length || "rien"}`, n.length ? abrege("neuf", n.map(x => lien(x, x.type === "h" ? "-hist" : "-rem"))) : h("p", { class: "doux" }, "Rien n'a changé."), false) : null,
+      ...D.espaces.map(s => { const l = es.filter(e => e.espace === s.id); return l.length ? [D.espaces.length > 1 ? h("h2", null, s.nom) : h("h2", null, "Les études"), h("div", { class: "grille" }, l.map(e => carte(e, n)))] : []; }).flat()].filter(Boolean);
   };
   zone.append(...contenu());
-  return [h("h1", null, "Suivi des études"), h("div", { class: "form deux" }, champ, D.moi.admin ? h("select", { "aria-label": "Filtrer par personne", onchange: e => { filtre = e.target.value; dessiner(); } }, h("option", { value: "" }, "Toutes les personnes"), D.personnes.filter(x => x.id !== D.moi.id).map(x => h("option", { value: x.id, selected: filtre === x.id }, "Avec " + x.court))) : null), zone];
+  return [zone, h("div", { class: "form deux outils" }, champ, D.moi.admin ? h("select", { "aria-label": "Filtrer par personne", onchange: e => { filtre = e.target.value; dessiner(); } }, h("option", { value: "" }, "Toutes les personnes"), D.personnes.filter(x => x.id !== D.moi.id).map(x => h("option", { value: x.id, selected: filtre === x.id }, "Avec " + x.court))) : null)];
 }
-function jauge(e) { // barre continue : fait, puis en cours (plus clair), puis à venir
-  const l = visibles(e.etapes), f = l.filter(x => x.etat === "fait").length, c = l.filter(x => x.etat === "encours").length, t = `${f} ${f > 1 ? "étapes faites" : "étape faite"} sur ${l.length}${c ? `, ${c} en cours` : ""}`;
-  const part = (n, k) => { if (!n) return null; const s = h("span", { class: k }); s.style.width = 100 * n / l.length + "%"; return s; };
-  return [h("div", { class: "jauge", "aria-hidden": "true" }, part(f, "fait"), part(c, "encours")), h("p", { class: "doux petit" }, t)];
+function jauge(e) { // un segment par étape : fait, en cours, à venir
+  const l = visibles(e.etapes), f = l.filter(x => x.etat === "fait").length, c = l.filter(x => x.etat === "encours").length;
+  return h("div", { class: "avance" }, h("div", { class: "pas", "aria-hidden": "true" }, l.map(x => h("span", { class: x.etat }))), h("p", null, `${f} ${f > 1 ? "étapes faites" : "étape faite"} sur ${l.length}${c ? `, ${c} en cours` : ""}`));
 }
 const pastille = e => h("span", { class: "pastille" + (e.statut === "encours" ? "" : " al") }, e.statutTexte);
 const quand = p => p.date === "à fixer" ? "date à fixer" : p.date;
 function bloc(e) { return visibles(e.bloque).map(b => h("div", { class: "bloque" }, ic("alerte"), h("span", null, b.quoi))); }
 function carte(e, n) {
   const m = n.filter(x => x.etude === e.id).length, q = {}; attendus(e).forEach(a => q[a.qui] = (q[a.qui] || 0) + 1);
-  return h("button", { class: "carte etude", onclick: () => ouvrir(e.id) }, h("div", { class: "tete" }, pastille(e), m ? h("span", { class: "neuf" }, `${m} ${m > 1 ? "nouveautés" : "nouveauté"}`) : h("span", { class: "doux petit" }, "au " + jour(e.maj + "T12:00:00Z"))),
-    h("h3", null, e.titre), jauge(e),
-    h("dl", null, h("div", { class: "ordi" }, h("dt", null, "Dernière avancée"), h("dd", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), h("div", null, h("dt", null, "Prochaine étape"), h("dd", null, `${e.prochaine.quoi} (${quand(e.prochaine)})`)),
-      Object.keys(q).length ? h("div", null, h("dt", null, "Actions attendues"), h("dd", null, Object.entries(q).map(([k, v]) => `${nomDe(k)} : ${v}`).join(", "))) : null), bloc(e));
+  return h("button", { class: "carte etude " + teinte(e), onclick: () => ouvrir(e.id) }, h("span", { class: "vignette" }, dessin(e.dessin)),
+    h("span", { class: "dedans" }, h("span", { class: "tete" }, pastille(e), h("span", { class: m ? "neuf" : "quand" }, m ? `${m} ${m > 1 ? "nouveautés" : "nouveauté"}` : "au " + jour(e.maj + "T12:00:00Z"))), h("h3", null, e.titre),
+      h("span", { class: "suite" }, h("span", { class: "nom" }, "Prochaine étape"), h("b", null, e.prochaine.quoi), h("span", { class: "nom" }, quand(e.prochaine))),
+      jauge(e), Object.keys(q).length ? h("span", { class: "qui" }, Object.entries(q).map(([k, v]) => h("span", null, `${k === D.moi.id ? "Vous" : nomDe(k)} : ${v} ${v > 1 ? "actions" : "action"}`))) : null, bloc(e)));
 }
 function resultats() {
   const net = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), q = net(cherche.trim()), r = [];
@@ -161,13 +184,15 @@ const reserve = t => h("div", { class: "masque" }, ic("cadenas"), h("span", null
 function pEtude() {
   const e = D.etudes.find(x => x.id === vue.id); if (!e) { vue = { page: "accueil" }; return pAccueil(); }
   const co = D.commentaires.filter(c => c.etude === e.id), ci = D.historique.filter(x => x.etude === e.id && x.type), aP = visibles(e.decisions), att = co.filter(c => !c.reponse).length;
-  return h("div", { class: "etroit" }, h("button", { class: "retour", onclick: () => aller({ page: "accueil" }) }, ic("gauche"), "Toutes les études"),
-    h("div", { class: "tete" }, pastille(e), h("span", { class: "doux petit" }, "Mis à jour le " + jour(e.maj + "T12:00:00Z"))), h("h1", null, e.titre), h("p", { class: "doux petit" }, e.participants.map(nomDe).join(", ")),
-    (r => r ? h("div", { class: "acces" }, boutonDoc(e, r, "Lire le protocole"), h("span", { class: "doux petit" }, infoDoc(r))) : null)(e.ressources.find(r => lisible(r) && r.type === "protocole")),
-    h("div", { class: "resume" }, e.resume.map(t => h("p", null, t))),
-    h("div", { class: "carte" }, h("dl", { class: "grille" }, h("div", null, h("dt", null, "Dernière avancée"), h("dd", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), h("div", null, h("dt", null, "Prochaine étape"), h("dd", null, `${e.prochaine.quoi} (${quand(e.prochaine)})`))), bloc(e),
-      visibles(e.actions).length ? [h("h2", null, "Qui fait quoi"), h("ul", { class: "liste" }, visibles(e.actions).map(a => h("li", null, h("b", null, nomDe(a.qui)), " : ", a.quoi, a.date ? ` (avant le ${a.date})` : "", a.prive ? h("span", { class: "doux petit" }, " · visible de vous seul") : "")))] : null),
-    pli(e.id + "-route", "route", "Étapes", `${e.etapes.filter(x => x.etat === "fait").length} sur ${e.etapes.length}`, h("ol", { class: "frise" }, e.etapes.map(x => x.masque ? h("li", null, h("span", { class: "rond" }), reserve()) : h("li", { class: x.etat }, h("span", { class: "rond" }, x.etat === "fait" ? ic("ok") : null), h("b", null, x.titre), h("div", { class: "doux petit" }, { fait: "Fait", encours: "En cours", avenir: "À venir" }[x.etat] + (x.date ? (x.date === "à fixer" ? ", date à fixer" : ", " + x.date) : "")), x.detail ? h("div", { class: "petit" }, x.detail) : null, seul(x), (k => k ? h("div", { class: "doux petit" }, `${k} ${k > 1 ? "remarques" : "remarque"}`) : null)(co.filter(c => c.etape === x.id).length)))), true),
+  const remarquesDe = x => (k => k ? h("div", { class: "petit" }, `${k} ${k > 1 ? "remarques" : "remarque"}`) : null)(co.filter(c => c.etape === x.id).length);
+  return h("div", { class: "fiche " + teinte(e) }, h("button", { class: "retour", onclick: () => aller({ page: "accueil" }) }, ic("gauche"), "Toutes les études"),
+    h("header", { class: "une" }, h("div", { class: "vignette" }, dessin(e.dessin)), h("div", { class: "mots" }, h("div", { class: "tete" }, pastille(e), h("span", { class: "quand" }, "Mis à jour le " + jour(e.maj + "T12:00:00Z"))), h("h1", null, e.titre), h("p", { class: "avec" }, e.participants.map(nomDe).join(", ")),
+      (r => r ? h("div", { class: "acces" }, boutonDoc(e, r, "Lire le protocole"), h("span", { class: "petit" }, infoDoc(r))) : null)(e.ressources.find(r => lisible(r) && r.type === "protocole")))),
+    h("section", { class: "cap" }, h("div", null, h("span", { class: "nom" }, "Prochaine étape"), h("p", { class: "grand" }, e.prochaine.quoi), h("p", { class: "nom" }, quand(e.prochaine))), h("div", null, h("span", { class: "nom" }, "Dernière avancée"), h("p", null, e.point, e.pointProvisoire ? " (provisoire)" : "")), bloc(e)),
+    h("section", { class: "chemin", id: e.id + "-route" }, h("h2", null, "Les étapes"), h("p", { class: "nom" }, `${e.etapes.filter(x => x.etat === "fait").length} sur ${e.etapes.length} faites`),
+      h("ol", { class: "frise" }, e.etapes.map(x => x.masque ? h("li", null, h("span", { class: "rond" }), reserve()) : h("li", { class: x.etat }, h("span", { class: "rond" }, x.etat === "fait" ? ic("ok") : null), h("div", null, h("b", null, x.titre), h("div", { class: "petit etat" }, { fait: "Fait", encours: "En cours", avenir: "À venir" }[x.etat] + (x.date ? (x.date === "à fixer" ? ", date à fixer" : ", " + x.date) : "")), x.detail ? h("div", { class: "petit" }, x.detail) : null, seul(x), remarquesDe(x)))))),
+    visibles(e.actions).length ? h("section", { class: "carte" }, h("h2", null, "Qui fait quoi"), h("ul", { class: "liste" }, visibles(e.actions).map(a => h("li", null, h("b", null, nomDe(a.qui)), " : ", a.quoi, a.date ? ` (avant le ${a.date})` : "", a.prive ? h("span", { class: "doux petit" }, " · visible de vous seul") : "")))) : null,
+    pli(e.id + "-but", "projets", "La question", "", h("div", { class: "resume" }, e.resume.map(t => h("p", null, t))), true),
     aP.length ? pli(e.id + "-dec", "choix", "Décisions à prendre", String(aP.length), h("ul", { class: "liste" }, aP.map(d => h("li", null, d.quoi, h("div", { class: "doux petit" }, `Par ${nomDe(d.qui)}`, d.reco ? `. Proposition : ${d.reco}` : ""), seul(d))))) : null,
     e.ressources.length ? pli(e.id + "-res", "livre", "Ressources", String(e.ressources.length), h("ul", { class: "liste" }, e.ressources.map(r => h("li", null, r.masque ? reserve("Document réservé jusqu'à la fin des lectures en aveugle.") : [h("b", null, r.titre), h("p", { class: "petit" }, r.resume), (l => l.length ? h("p", { class: "doux petit" }, `${l.length > 1 ? `Modifié ${l.length} fois, la dernière` : "Modifié"} le ${jour(l[0].le)}`) : null)(D.historique.filter(x => x.etude === e.id && x.doc === r.id)), seul(r), lisible(r) ? h("div", { class: "acces" }, boutonDoc(e, r), h("span", { class: "doux petit" }, infoDoc(r))) : null, /^https:\/\//.test(r.url || "") ? h("a", { class: "lien", href: r.url, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir", ic("sortie")) : null])))) : null,
     pli(e.id + "-rem", "avis", "Remarques", att ? `${att} à traiter` : co.length ? "toutes traitées" : "", [remarques(co, e), formulaire(e)]),
